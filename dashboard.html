@@ -6,7 +6,11 @@
     <title>Financial System - Full Edit Archive</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- html2pdf bundle with better mobile support -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Alternative jspdf for better mobile compatibility -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         .calc-btn { width: 100%; height: 50px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; border: 1px solid #dee2e6; background: #fff; transition: all 0.05s linear; }
         .calc-btn:active { background: #e9ecef; transform: scale(0.97); }
@@ -33,7 +37,6 @@
         }
         .action-badge { cursor: pointer; transition: 0.1s; }
         .history-active-item { background-color: #fff3e0; }
-      
         .logout-toast {
             position: fixed;
             bottom: 20px;
@@ -47,6 +50,48 @@
             opacity: 0;
             transition: opacity 0.3s;
             pointer-events: none;
+        }
+    
+        .pdf-spinner {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 40px;
+            z-index: 2000;
+            font-weight: bold;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+        .pdf-spinner i {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Print-friendly styles for PDF */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #pdf-export-content, #pdf-export-content * {
+                visibility: visible;
+            }
+            #pdf-export-content {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                padding: 20px;
+            }
+            .no-print {
+                display: none;
+            }
         }
     </style>
 </head>
@@ -106,14 +151,13 @@
                 <select id="historySelect" class="form-select form-select-sm mb-2"></select>
                 <div class="d-flex gap-2">
                     <button class="btn btn-sm btn-outline-secondary flex-grow-1" id="loadHistoryBtn"><i class="bi bi-folder-symlink"></i> Load Log</button>
-              
                 </div>
                 <button class="btn btn-sm btn-outline-info w-100 mt-2" id="backToCurrentBtn"><i class="bi bi-calendar-day"></i> Back to Today</button>
                 <div class="mt-2 text-center small text-warning" id="archiveModeBadge" style="display: none;"><span class="badge-archive"><i class="bi bi-pencil-fill"></i> EDIT MODE: ARCHIVE</span></div>
             </div>
         </div>
 
-   
+      
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm" id="reportArea">
                 <div class="card-body p-4">
@@ -135,6 +179,60 @@
             </div>
         </div>
     </div>
+</div>
+
+
+<div id="pdfExportContent" style="display: none;">
+    <div style="padding: 30px; font-family: Arial, sans-serif;">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #0d6efd;">💰 FINANCIAL REPORT</h1>
+            <p id="pdfDate" style="color: #6c757d; font-size: 14px;"></p>
+            <hr>
+        </div>
+        <div style="margin-bottom: 20px;">
+            <h3>Summary</h3>
+            <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                <tr style="background: #0d6efd; color: white;">
+                    <th style="padding: 10px; text-align: left;">Metric</th>
+                    <th style="padding: 10px; text-align: right;">Amount (FCFA)</th>
+                </tr>
+                <tr style="border-bottom: 1px solid #dee2e6;">
+                    <td style="padding: 8px;">💰 Total Received</td>
+                    <td style="padding: 8px; text-align: right;" id="pdfReceived">0</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #dee2e6;">
+                    <td style="padding: 8px;">💸 Total Spent</td>
+                    <td style="padding: 8px; text-align: right;" id="pdfSpent">0</td>
+                </tr>
+                <tr style="background: #f8f9fa;">
+                    <td style="padding: 8px; font-weight: bold;">✅ Remaining Balance</td>
+                    <td style="padding: 8px; text-align: right; font-weight: bold;" id="pdfRemaining">0</td>
+                </tr>
+            </table>
+        </div>
+        <div style="margin-top: 30px;">
+            <h3>📋 Transaction Details</h3>
+            <table style="width: 100%; border-collapse: collapse; margin-top: 10px; border: 1px solid #dee2e6;">
+                <thead>
+                    <tr style="background: #343a40; color: white;">
+                        <th style="padding: 10px; text-align: left;">#</th>
+                        <th style="padding: 10px; text-align: left;">Reason / Description</th>
+                        <th style="padding: 10px; text-align: right;">Amount (FCFA)</th>
+                    </tr>
+                </thead>
+                <tbody id="pdfTransactionBody"></tbody>
+            </table>
+        </div>
+        <div style="margin-top: 40px; text-align: center; font-size: 12px; color: #6c757d; border-top: 1px solid #dee2e6; padding-top: 20px;">
+            <p>Generated by Financial System • All amounts in FCFA</p>
+            <p id="pdfFooterTimestamp"></p>
+        </div>
+    </div>
+</div>
+
+
+<div class="pdf-spinner" id="pdfSpinner">
+    <i class="bi bi-arrow-repeat"></i> Generating PDF...
 </div>
 
 
@@ -179,17 +277,12 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     $(document).ready(function() {
-      
-        
+     
         function performLogout() {
-            
-            if (confirm("⚠️ Are you sure you want to logout?\n\nAll unsaved changes are already saved automatically. You will need to login again.")) {
-                // Clear all authentication flags from localStorage
+            if (confirm("⚠️ Are you sure you want to logout?\n\nAll unsaved changes are already saved automatically.")) {
                 localStorage.removeItem('isLoggedIn');
                 localStorage.removeItem('loggedUser');
-                // Optional: clear any temporary session flags
                 sessionStorage.clear();
-                // Provide visual feedback (optional)
                 const toastMsg = $('<div class="logout-toast">🔐 Logged out successfully. Redirecting...</div>');
                 $('body').append(toastMsg);
                 toastMsg.css('opacity', '1');
@@ -197,41 +290,33 @@
                     toastMsg.css('opacity', '0');
                     setTimeout(() => toastMsg.remove(), 500);
                 }, 800);
-                
-                setTimeout(() => {
-                    window.location.href = "index.html";
-                }, 200);
+                setTimeout(() => { window.location.href = "index.html"; }, 200);
             }
         }
         
-    
         $('#logoutBtn').off('click').on('click', function(e) {
             e.preventDefault();
             performLogout();
         });
         
-      
         window.addEventListener('pageshow', function(event) {
-            // If user comes back from bfcache, check login status
             if (localStorage.getItem('isLoggedIn') !== 'true') {
                 window.location.href = "index.html";
             }
         });
-        
         
         if (localStorage.getItem('isLoggedIn') !== 'true') {
             window.location.href = "index.html";
             return;
         }
         
-      
         const loggedUser = localStorage.getItem('loggedUser') || 'User';
-        $('.navbar-brand small').after(`<span class="ms-2 text-info small d-none d-md-inline">👤 ${escapeHtml(loggedUser)}</span>`);
+        $('.navbar-brand').after(`<span class="ms-2 text-info small d-none d-md-inline">👤 ${escapeHtml(loggedUser)}</span>`);
         
-        
+     
         let received = 0;
-        let expenses = [];          // array of {reason, amount}
-        let currentArchiveKey = null;  // null = current day session, else string key from history
+        let expenses = [];
+        let currentArchiveKey = null;
         let history = JSON.parse(localStorage.getItem('expenseHistory')) || {};
         
         let calcExpression = "";
@@ -250,7 +335,6 @@
             } catch(e) { return "0"; }
         }
         
-       
         function updateDisplay() {
             let totalSpent = 0;
             expenses.forEach(item => totalSpent += item.amount);
@@ -261,7 +345,6 @@
             $('#displayRemaining').text(formatFCFA(remaining));
             $('#balanceCard').toggleClass('bg-success', remaining >= 0).toggleClass('bg-warning', remaining < 0);
             
-         
             const tbody = $('#expenseTableBody');
             tbody.empty();
             if (expenses.length === 0) {
@@ -285,24 +368,20 @@
         
         function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m) { return m === '&' ? '&amp;' : (m === '<' ? '&lt;' : '&gt;'); }); }
         
-        // Save based on current mode: currentArchiveKey null = activeDay, else update history object
         function persistToStorage() {
             if (currentArchiveKey === null) {
                 localStorage.setItem('activeDay', JSON.stringify({ received, expenses }));
             } else {
-             
                 if (history[currentArchiveKey]) {
                     history[currentArchiveKey] = { received, expenses };
                     localStorage.setItem('expenseHistory', JSON.stringify(history));
                 } else {
-                  
                     history[currentArchiveKey] = { received, expenses };
                     localStorage.setItem('expenseHistory', JSON.stringify(history));
                 }
             }
         }
         
-      
         function loadCurrentDay() {
             const saved = localStorage.getItem('activeDay');
             if (saved) {
@@ -323,7 +402,6 @@
             updateDisplay();
         }
         
-        
         function loadArchive(archiveDate) {
             if (!history[archiveDate]) return false;
             const data = history[archiveDate];
@@ -338,7 +416,6 @@
             return true;
         }
         
-      
         function refreshHistoryDropdown() {
             const select = $('#historySelect');
             select.empty();
@@ -354,20 +431,15 @@
             }
         }
         
-      
         function archiveCurrentDay() {
             if (currentArchiveKey !== null) {
                 alert("⚠️ You are currently editing an archive. Please click 'Back to Today' before archiving the current session.");
                 return false;
             }
-            if (expenses.length === 0 && received === 0) {
-                if (!confirm("No data to archive. Create empty archive?")) return false;
-            }
             const now = new Date();
             const dateKey = now.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
             history[dateKey] = { received, expenses };
             localStorage.setItem('expenseHistory', JSON.stringify(history));
-            // Reset current session after archiving
             received = 0;
             expenses = [];
             localStorage.setItem('activeDay', JSON.stringify({ received: 0, expenses: [] }));
@@ -378,13 +450,159 @@
         }
         
        
+        async function generatePDF() {
+            const spinner = $('#pdfSpinner');
+            spinner.show();
+            
+            try {
+                const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
+                const remaining = received - totalSpent;
+                const currentDate = new Date().toLocaleString('fr-FR');
+                const titleDate = currentArchiveKey ? `Archive: ${currentArchiveKey}` : `Report: ${currentDate}`;
+                
+
+                $('#pdfDate').text(titleDate);
+                $('#pdfReceived').text(received.toLocaleString('fr-FR') + ' FCFA');
+                $('#pdfSpent').text(totalSpent.toLocaleString('fr-FR') + ' FCFA');
+                $('#pdfRemaining').text(remaining.toLocaleString('fr-FR') + ' FCFA');
+                $('#pdfFooterTimestamp').text(`Generated on ${new Date().toLocaleString('fr-FR')}`);
+                
+                const tbody = $('#pdfTransactionBody');
+                tbody.empty();
+                if (expenses.length === 0) {
+                    tbody.html('<tr><td colspan="3" style="padding: 20px; text-align: center;">No transactions recorded</td></tr>');
+                } else {
+                    expenses.forEach((item, idx) => {
+                        tbody.append(`
+                            <tr style="border-bottom: 1px solid #dee2e6;">
+                                <td style="padding: 8px;">${idx + 1}</td>
+                                <td style="padding: 8px;">${escapeHtml(item.reason)}</td>
+                                <td style="padding: 8px; text-align: right;">${item.amount.toLocaleString('fr-FR')} FCFA</td>
+                            </tr>
+                        `);
+                    });
+                }
+                
+               
+                const element = document.getElementById('pdfExportContent');
+                const originalDisplay = element.style.display;
+                element.style.display = 'block';
+                
+               
+                const opt = {
+                    margin: [0.5, 0.5, 0.5, 0.5],
+                    filename: currentArchiveKey ? `financial_archive_${currentArchiveKey.replace(/[/:]/g, '-')}.pdf` : `financial_report_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { 
+                        scale: 2,
+                        useCORS: true,
+                        logging: false,
+                        letterRendering: true
+                    },
+                    jsPDF: { 
+                        unit: 'in', 
+                        format: 'a4', 
+                        orientation: 'portrait'
+                    }
+                };
+                
+            
+                await html2pdf().set(opt).from(element).save();
+                
+                element.style.display = originalDisplay;
+                spinner.hide();
+                
+              
+                if (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                    alert("✅ PDF generated successfully!\n\nCheck your Downloads folder. The PDF can be opened with any PDF reader on your phone.");
+                }
+            } catch (error) {
+                console.error('PDF Error:', error);
+                spinner.hide();
+                alert("❌ Error generating PDF. Please try again or use the table print function.");
+            }
+        }
+        
+        // Alternative download method using window.print for mobile fallback
+        function printAsPDF() {
+            const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
+            const remaining = received - totalSpent;
+            const printContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Financial Report</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 30px; }
+                        h1 { color: #0d6efd; text-align: center; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background: #343a40; color: white; }
+                        .text-right { text-align: right; }
+                        .summary { margin: 20px 0; }
+                        .summary table { width: auto; }
+                        .footer { margin-top: 40px; text-align: center; font-size: 12px; color: gray; }
+                    </style>
+                </head>
+                <body>
+                    <h1>💰 FINANCIAL REPORT</h1>
+                    <p style="text-align: center;">${currentArchiveKey ? `Archive: ${currentArchiveKey}` : `Generated on ${new Date().toLocaleString('fr-FR')}`}</p>
+                    <div class="summary">
+                        <table>
+                            <tr><th>Metric</th><th>Amount (FCFA)</th></tr>
+                            <tr><td>Total Received</td><td class="text-right">${received.toLocaleString('fr-FR')}</td></tr>
+                            <tr><td>Total Spent</td><td class="text-right">${totalSpent.toLocaleString('fr-FR')}</td></tr>
+                            <tr style="background: #f0f0f0;"><td><strong>Remaining Balance</strong></td><td class="text-right"><strong>${remaining.toLocaleString('fr-FR')}</strong></td></tr>
+                        </table>
+                    </div>
+                    <h3>Transaction Details</h3>
+                    <table>
+                        <thead><tr><th>#</th><th>Reason</th><th>Amount (FCFA)</th></tr></thead>
+                        <tbody>
+                            ${expenses.map((e, i) => `<tr><td>${i+1}</td><td>${escapeHtml(e.reason)}</td><td class="text-right">${e.amount.toLocaleString('fr-FR')}</td></tr>`).join('')}
+                            ${expenses.length === 0 ? '<tr><td colspan="3" style="text-align: center;">No transactions</td></tr>' : ''}
+                        </tbody>
+                    </table>
+                    <div class="footer">
+                        <p>Generated by Financial System • All amounts in FCFA</p>
+                    </div>
+                    <script>window.print();<\/script>
+                </body>
+                </html>
+            `;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+        }
+        
+        
+        $('#downloadBtn').click(function(e) {
+            e.preventDefault();
+           
+            generatePDF();
+        });
+        
+  
+        let pressTimer;
+        $('#downloadBtn').on('mousedown touchstart', function() {
+            pressTimer = setTimeout(function() {
+                if (confirm("Use print option instead? (Better for some mobile devices)")) {
+                    printAsPDF();
+                }
+            }, 800);
+        }).on('mouseup touchend', function() {
+            clearTimeout(pressTimer);
+        });
+        
+     
         $('#closeDayBtn').click(function() { archiveCurrentDay(); });
         
         $('#loadHistoryBtn').click(function() {
             const selected = $('#historySelect').val();
             if (!selected) { alert("Please select an archive from the list."); return; }
             if (loadArchive(selected)) {
-                refreshHistoryDropdown(); // update dropdown selection style
+                refreshHistoryDropdown();
                 clearEditForm();
             } else {
                 alert("Failed to load archive.");
@@ -406,7 +624,6 @@
             $('#amountSpent').val('');
         }
         
-       
         $('#setFundsBtn').click(function() {
             let fundsVal = $('#inputReceived').val();
             if (!fundsVal) fundsVal = "0";
@@ -420,7 +637,6 @@
             $('#inputReceived').val(received);
             updateDisplay();
         });
-        
         
         $('#expenseForm').submit(function(e) {
             e.preventDefault();
@@ -459,7 +675,6 @@
             updateDisplay();
         });
         
-       
         $(document).on('click', '.edit-btn', function() {
             const idx = $(this).data('index');
             const entry = expenses[idx];
@@ -473,7 +688,6 @@
             }
         });
         
-      
         $(document).on('click', '.delete-btn', function() {
             const idx = $(this).data('index');
             if(confirm("Delete this expense permanently?")) {
@@ -482,14 +696,6 @@
                 clearEditForm();
             }
         });
-        
-      
-        $('#downloadBtn').click(function() {
-            const element = document.getElementById('reportArea');
-            let filename = currentArchiveKey ? `archive_${currentArchiveKey.replace(/[/:]/g, '-')}.pdf` : `current_finance_${new Date().toISOString().slice(0,19)}.pdf`;
-            html2pdf().set({ margin: [0.5,0.5,0.5,0.5], filename: filename, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } }).from(element).save();
-        });
-        
         
         $(document).on('focus', '.num-input', function(e) {
             e.preventDefault();
@@ -530,11 +736,9 @@
             if (activeInputField) activeInputField.val(calcExpression);
         });
         
-        
         $('.num-input').attr('readonly', true).css('caret-color', 'transparent');
         $('#reason').attr('readonly', false).css('caret-color', 'auto');
         
-
         loadCurrentDay();
         refreshHistoryDropdown();
         $('#backToCurrentBtn').show();
