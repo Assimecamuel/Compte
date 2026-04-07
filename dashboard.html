@@ -33,6 +33,21 @@
         }
         .action-badge { cursor: pointer; transition: 0.1s; }
         .history-active-item { background-color: #fff3e0; }
+      
+        .logout-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1060;
+            background: #212529;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -62,7 +77,7 @@
                 <div class="card-body">
                     <label class="form-label fw-bold small text-muted"><i class="bi bi-wallet2"></i> DAILY FUNDS (FCFA)</label>
                     <div class="input-group">
-                        <input type="text" id="inputReceived" class="form-control num-input" placeholder="" inputmode="none" readonly value="0">
+                        <input type="text" id="inputReceived" class="form-control num-input" placeholder="0" inputmode="none" readonly value="0">
                         <button class="btn btn-primary" id="setFundsBtn"><i class="bi bi-check-lg"></i> Update</button>
                     </div>
                 </div>
@@ -91,13 +106,14 @@
                 <select id="historySelect" class="form-select form-select-sm mb-2"></select>
                 <div class="d-flex gap-2">
                     <button class="btn btn-sm btn-outline-secondary flex-grow-1" id="loadHistoryBtn"><i class="bi bi-folder-symlink"></i> Load Log</button>
-                    <!-- Delete Log button removed as requested -->
+              
                 </div>
                 <button class="btn btn-sm btn-outline-info w-100 mt-2" id="backToCurrentBtn"><i class="bi bi-calendar-day"></i> Back to Today</button>
                 <div class="mt-2 text-center small text-warning" id="archiveModeBadge" style="display: none;"><span class="badge-archive"><i class="bi bi-pencil-fill"></i> EDIT MODE: ARCHIVE</span></div>
             </div>
         </div>
 
+   
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm" id="reportArea">
                 <div class="card-body p-4">
@@ -120,6 +136,7 @@
         </div>
     </div>
 </div>
+
 
 <div id="numpadOverlay">
     <div class="container py-3" style="max-width: 500px;">
@@ -162,20 +179,56 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     $(document).ready(function() {
-        // Security Check
+      
+        
+        function performLogout() {
+            
+            if (confirm("⚠️ Are you sure you want to logout?\n\nAll unsaved changes are already saved automatically. You will need to login again.")) {
+                // Clear all authentication flags from localStorage
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('loggedUser');
+                // Optional: clear any temporary session flags
+                sessionStorage.clear();
+                // Provide visual feedback (optional)
+                const toastMsg = $('<div class="logout-toast">🔐 Logged out successfully. Redirecting...</div>');
+                $('body').append(toastMsg);
+                toastMsg.css('opacity', '1');
+                setTimeout(() => {
+                    toastMsg.css('opacity', '0');
+                    setTimeout(() => toastMsg.remove(), 500);
+                }, 800);
+                
+                setTimeout(() => {
+                    window.location.href = "index.html";
+                }, 200);
+            }
+        }
+        
+    
+        $('#logoutBtn').off('click').on('click', function(e) {
+            e.preventDefault();
+            performLogout();
+        });
+        
+      
+        window.addEventListener('pageshow', function(event) {
+            // If user comes back from bfcache, check login status
+            if (localStorage.getItem('isLoggedIn') !== 'true') {
+                window.location.href = "index.html";
+            }
+        });
+        
+        
         if (localStorage.getItem('isLoggedIn') !== 'true') {
             window.location.href = "index.html";
             return;
         }
-
-        $('#logoutBtn').click(function() {
-            if(confirm("Logout from financial system?")) {
-                localStorage.removeItem('isLoggedIn');
-                localStorage.removeItem('loggedUser');
-                window.location.href = "login.html";
-            }
-        });
-
+        
+      
+        const loggedUser = localStorage.getItem('loggedUser') || 'User';
+        $('.navbar-brand small').after(`<span class="ms-2 text-info small d-none d-md-inline">👤 ${escapeHtml(loggedUser)}</span>`);
+        
+        
         let received = 0;
         let expenses = [];          // array of {reason, amount}
         let currentArchiveKey = null;  // null = current day session, else string key from history
@@ -197,6 +250,7 @@
             } catch(e) { return "0"; }
         }
         
+       
         function updateDisplay() {
             let totalSpent = 0;
             expenses.forEach(item => totalSpent += item.amount);
@@ -207,7 +261,7 @@
             $('#displayRemaining').text(formatFCFA(remaining));
             $('#balanceCard').toggleClass('bg-success', remaining >= 0).toggleClass('bg-warning', remaining < 0);
             
-            // Render table
+         
             const tbody = $('#expenseTableBody');
             tbody.empty();
             if (expenses.length === 0) {
@@ -236,7 +290,7 @@
             if (currentArchiveKey === null) {
                 localStorage.setItem('activeDay', JSON.stringify({ received, expenses }));
             } else {
-                // Update the specific archive
+             
                 if (history[currentArchiveKey]) {
                     history[currentArchiveKey] = { received, expenses };
                     localStorage.setItem('expenseHistory', JSON.stringify(history));
@@ -248,6 +302,7 @@
             }
         }
         
+      
         function loadCurrentDay() {
             const saved = localStorage.getItem('activeDay');
             if (saved) {
@@ -268,6 +323,7 @@
             updateDisplay();
         }
         
+        
         function loadArchive(archiveDate) {
             if (!history[archiveDate]) return false;
             const data = history[archiveDate];
@@ -282,6 +338,7 @@
             return true;
         }
         
+      
         function refreshHistoryDropdown() {
             const select = $('#historySelect');
             select.empty();
@@ -297,7 +354,7 @@
             }
         }
         
-        // Archive current session (only if not inside an archive already)
+      
         function archiveCurrentDay() {
             if (currentArchiveKey !== null) {
                 alert("⚠️ You are currently editing an archive. Please click 'Back to Today' before archiving the current session.");
@@ -310,6 +367,7 @@
             const dateKey = now.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
             history[dateKey] = { received, expenses };
             localStorage.setItem('expenseHistory', JSON.stringify(history));
+            // Reset current session after archiving
             received = 0;
             expenses = [];
             localStorage.setItem('activeDay', JSON.stringify({ received: 0, expenses: [] }));
@@ -319,7 +377,7 @@
             return true;
         }
         
-        // ========== EVENT HANDLERS ==========
+       
         $('#closeDayBtn').click(function() { archiveCurrentDay(); });
         
         $('#loadHistoryBtn').click(function() {
@@ -348,6 +406,7 @@
             $('#amountSpent').val('');
         }
         
+       
         $('#setFundsBtn').click(function() {
             let fundsVal = $('#inputReceived').val();
             if (!fundsVal) fundsVal = "0";
@@ -361,6 +420,7 @@
             $('#inputReceived').val(received);
             updateDisplay();
         });
+        
         
         $('#expenseForm').submit(function(e) {
             e.preventDefault();
@@ -399,6 +459,7 @@
             updateDisplay();
         });
         
+       
         $(document).on('click', '.edit-btn', function() {
             const idx = $(this).data('index');
             const entry = expenses[idx];
@@ -412,6 +473,7 @@
             }
         });
         
+      
         $(document).on('click', '.delete-btn', function() {
             const idx = $(this).data('index');
             if(confirm("Delete this expense permanently?")) {
@@ -421,11 +483,13 @@
             }
         });
         
+      
         $('#downloadBtn').click(function() {
             const element = document.getElementById('reportArea');
-            let filename = currentArchiveKey ? `archive_${currentArchiveKey}.pdf` : `current_finance_${new Date().toISOString().slice(0,19)}.pdf`;
+            let filename = currentArchiveKey ? `archive_${currentArchiveKey.replace(/[/:]/g, '-')}.pdf` : `current_finance_${new Date().toISOString().slice(0,19)}.pdf`;
             html2pdf().set({ margin: [0.5,0.5,0.5,0.5], filename: filename, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } }).from(element).save();
         });
+        
         
         $(document).on('focus', '.num-input', function(e) {
             e.preventDefault();
@@ -466,8 +530,11 @@
             if (activeInputField) activeInputField.val(calcExpression);
         });
         
+        
         $('.num-input').attr('readonly', true).css('caret-color', 'transparent');
         $('#reason').attr('readonly', false).css('caret-color', 'auto');
+        
+
         loadCurrentDay();
         refreshHistoryDropdown();
         $('#backToCurrentBtn').show();
