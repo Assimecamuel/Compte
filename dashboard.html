@@ -3,33 +3,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Financial System - Full Edit Archive</title>
+    <title>Financial System - Smart Calculator (Mobile Only)</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <!-- html2pdf bundle with better mobile support -->
+    <!-- html2pdf bundle -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- Alternative jspdf for better mobile compatibility -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
+        
         .calc-btn { width: 100%; height: 50px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; border: 1px solid #dee2e6; background: #fff; transition: all 0.05s linear; }
         .calc-btn:active { background: #e9ecef; transform: scale(0.97); }
         .op-btn { background: #f8f9fa; color: #fd7e14; border-color: #fd7e14; }
         .zero-group-btn { background: #f0f7ff; color: #0d6efd; border-color: #0d6efd; }
         .million-btn { background: #0d6efd; color: #fff !important; font-size: 0.85rem; }
-        #numpadOverlay { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; z-index: 1050; border-top: 3px solid #0d6efd; display: none; box-shadow: 0 -5px 25px rgba(0,0,0,0.2); animation: slideUp 0.2s ease; }
+        
+        
+        #numpadOverlay { 
+            position: fixed; bottom: 0; left: 0; right: 0; background: #fff; 
+            z-index: 1050; border-top: 3px solid #0d6efd; 
+            display: none; box-shadow: 0 -5px 25px rgba(0,0,0,0.2); 
+            animation: slideUp 0.2s ease; 
+        }
         @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
         #calcDisplay { background: #f8f9fa; font-family: 'Courier New', monospace; font-size: 1.3rem; min-height: 48px; border-radius: 8px; font-weight: bold; }
         .archive-mode-active { border-left: 5px solid #fd7e14 !important; background-color: #fffaf5 !important; }
-        .num-input-readonly { background-color: #fff; cursor: pointer; caret-color: transparent; }
-        .form-control.num-input {
-            cursor: pointer;
+        
+      
+        .num-input-desktop {
             background-color: #ffffff;
+            border: 1px solid #ced4da;
+            border-radius: 0.375rem;
+            padding: 0.375rem 0.75rem;
+            font-size: 1rem;
         }
-        input.num-input:focus {
+        .num-input-desktop:focus {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(13,110,253,0.25);
+        }
+        
+        
+        .num-input-mobile {
+            background-color: #ffffff;
+            cursor: pointer;
+            caret-color: transparent;
+        }
+        .num-input-mobile:focus {
             outline: none;
             box-shadow: 0 0 0 0.2rem rgba(13,110,253,0.15);
         }
+        
         .badge-archive { background-color: #fd7e14; color: white; font-size: 0.7rem; padding: 0.3rem 0.6rem; border-radius: 20px; }
         .table-responsive { max-height: 450px; overflow-y: auto; }
         @media (max-width: 768px) {
@@ -51,7 +74,6 @@
             transition: opacity 0.3s;
             pointer-events: none;
         }
-    
         .pdf-spinner {
             position: fixed;
             top: 50%;
@@ -67,31 +89,22 @@
             align-items: center;
             gap: 10px;
         }
-        .pdf-spinner i {
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        /* Print-friendly styles for PDF */
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .pdf-spinner i { animation: spin 1s linear infinite; }
+        
+        /* Print styles */
         @media print {
-            body * {
-                visibility: hidden;
-            }
-            #pdf-export-content, #pdf-export-content * {
-                visibility: visible;
-            }
-            #pdf-export-content {
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                padding: 20px;
-            }
-            .no-print {
-                display: none;
-            }
+            body * { visibility: hidden; }
+            #pdf-export-content, #pdf-export-content * { visibility: visible; }
+            #pdf-export-content { position: absolute; top: 0; left: 0; width: 100%; padding: 20px; }
+            .no-print { display: none; }
+        }
+        
+       
+        .desktop-hint {
+            font-size: 0.7rem;
+            color: #6c757d;
+            margin-top: 4px;
         }
     </style>
 </head>
@@ -99,7 +112,7 @@
 
 <nav class="navbar navbar-dark bg-dark mb-4 shadow-sm">
     <div class="container-fluid">
-        <span class="navbar-brand h1 mb-0">💰 Financial System <small class="fs-6 text-warning">(Edit Archives)</small></span>
+        <span class="navbar-brand h1 mb-0">💰 Financial System <small class="fs-6 text-warning">(Smart Input)</small></span>
         <div class="d-flex gap-2">
             <button class="btn btn-outline-light btn-sm" id="logoutBtn"><i class="bi bi-box-arrow-right"></i> Logout</button>
             <button class="btn btn-outline-warning btn-sm" id="closeDayBtn"><i class="bi bi-archive"></i> Archive Today</button>
@@ -122,9 +135,10 @@
                 <div class="card-body">
                     <label class="form-label fw-bold small text-muted"><i class="bi bi-wallet2"></i> DAILY FUNDS (FCFA)</label>
                     <div class="input-group">
-                        <input type="text" id="inputReceived" class="form-control num-input" placeholder="0" inputmode="none" readonly value="0">
+                        <input type="text" id="inputReceived" class="form-control fund-input" placeholder="0" value="0">
                         <button class="btn btn-primary" id="setFundsBtn"><i class="bi bi-check-lg"></i> Update</button>
                     </div>
+                    <div class="desktop-hint" id="fundsHint"></div>
                 </div>
             </div>
 
@@ -135,11 +149,12 @@
                         <input type="hidden" id="editIndex" value="-1">
                         <div class="mb-3">
                             <label class="form-label small fw-bold">Amount (FCFA)</label>
-                            <input type="text" id="amountSpent" class="form-control num-input" required inputmode="none" readonly placeholder="0">
+                            <input type="text" id="amountSpent" class="form-control expense-input" required placeholder="0">
+                            <div class="desktop-hint" id="amountHint"></div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label small fw-bold">Reason / Description</label>
-                            <textarea id="reason" class="form-control" rows="2" required placeholder=""></textarea>
+                            <textarea id="reason" class="form-control" rows="2" required placeholder="e.g., Office supplies, Transport"></textarea>
                         </div>
                         <button type="submit" id="submitBtn" class="btn btn-danger w-100"><i class="bi bi-save"></i> Save Entry</button>
                     </form>
@@ -157,7 +172,7 @@
             </div>
         </div>
 
-      
+        
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm" id="reportArea">
                 <div class="card-body p-4">
@@ -167,12 +182,8 @@
                     </div>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle" id="expenseTable">
-                            <thead class="table-light">
-                                <tr><th>Reason</th><th class="text-end">Amount (FCFA)</th><th class="text-center" style="width: 90px;">Actions</th></tr>
-                            </thead>
-                            <tbody id="expenseTableBody">
-                                <tr><td colspan="3" class="text-center text-muted py-4">No expenses recorded</td></tr>
-                            </tbody>
+                            <thead class="table-light"><tr><th>Reason</th><th class="text-end">Amount (FCFA)</th><th class="text-center" style="width: 90px;">Actions</th></tr></thead>
+                            <tbody id="expenseTableBody"><tr><td colspan="3" class="text-center text-muted py-4">No expenses recorded</td></tr></tbody>
                         </table>
                     </div>
                 </div>
@@ -192,34 +203,16 @@
         <div style="margin-bottom: 20px;">
             <h3>Summary</h3>
             <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
-                <tr style="background: #0d6efd; color: white;">
-                    <th style="padding: 10px; text-align: left;">Metric</th>
-                    <th style="padding: 10px; text-align: right;">Amount (FCFA)</th>
-                </tr>
-                <tr style="border-bottom: 1px solid #dee2e6;">
-                    <td style="padding: 8px;">💰 Total Received</td>
-                    <td style="padding: 8px; text-align: right;" id="pdfReceived">0</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #dee2e6;">
-                    <td style="padding: 8px;">💸 Total Spent</td>
-                    <td style="padding: 8px; text-align: right;" id="pdfSpent">0</td>
-                </tr>
-                <tr style="background: #f8f9fa;">
-                    <td style="padding: 8px; font-weight: bold;">✅ Remaining Balance</td>
-                    <td style="padding: 8px; text-align: right; font-weight: bold;" id="pdfRemaining">0</td>
-                </tr>
+                <tr style="background: #0d6efd; color: white;"><th style="padding: 10px; text-align: left;">Metric</th><th style="padding: 10px; text-align: right;">Amount (FCFA)</th></tr>
+                <tr style="border-bottom: 1px solid #dee2e6;"><td style="padding: 8px;">💰 Total Received</td><td style="padding: 8px; text-align: right;" id="pdfReceived">0</td></tr>
+                <tr style="border-bottom: 1px solid #dee2e6;"><td style="padding: 8px;">💸 Total Spent</td><td style="padding: 8px; text-align: right;" id="pdfSpent">0</td></tr>
+                <tr style="background: #f8f9fa;"><td style="padding: 8px; font-weight: bold;">✅ Remaining Balance</td><td style="padding: 8px; text-align: right; font-weight: bold;" id="pdfRemaining">0</td></tr>
             </table>
         </div>
         <div style="margin-top: 30px;">
             <h3>📋 Transaction Details</h3>
             <table style="width: 100%; border-collapse: collapse; margin-top: 10px; border: 1px solid #dee2e6;">
-                <thead>
-                    <tr style="background: #343a40; color: white;">
-                        <th style="padding: 10px; text-align: left;">#</th>
-                        <th style="padding: 10px; text-align: left;">Reason / Description</th>
-                        <th style="padding: 10px; text-align: right;">Amount (FCFA)</th>
-                    </tr>
-                </thead>
+                <thead><tr style="background: #343a40; color: white;"><th style="padding: 10px; text-align: left;">#</th><th style="padding: 10px; text-align: left;">Reason</th><th style="padding: 10px; text-align: right;">Amount (FCFA)</th></tr></thead>
                 <tbody id="pdfTransactionBody"></tbody>
             </table>
         </div>
@@ -230,18 +223,13 @@
     </div>
 </div>
 
-
-<div class="pdf-spinner" id="pdfSpinner">
-    <i class="bi bi-arrow-repeat"></i> Generating PDF...
-</div>
+<div class="pdf-spinner" id="pdfSpinner"><i class="bi bi-arrow-repeat"></i> Generating PDF...</div>
 
 
 <div id="numpadOverlay">
     <div class="container py-3" style="max-width: 500px;">
         <div class="d-flex justify-content-between align-items-center mb-2">
-            <div class="flex-grow-1 me-2">
-                <div id="calcDisplay" class="border p-2 text-end bg-white shadow-sm">0</div>
-            </div>
+            <div class="flex-grow-1 me-2"><div id="calcDisplay" class="border p-2 text-end bg-white shadow-sm">0</div></div>
             <button class="btn btn-primary fw-bold px-4" id="closeNumpad"><i class="bi bi-check-circle"></i> DONE</button>
         </div>
         <div class="row g-2">
@@ -249,71 +237,52 @@
             <div class="col-3"><button class="btn calc-btn op-btn" data-val="/">÷</button></div>
             <div class="col-3"><button class="btn calc-btn op-btn" data-val="*">×</button></div>
             <div class="col-3"><button class="btn calc-btn op-btn" data-val="back"><i class="bi bi-backspace"></i></button></div>
-            
             <div class="col-3"><button class="btn calc-btn" data-val="7">7</button></div>
             <div class="col-3"><button class="btn calc-btn" data-val="8">8</button></div>
             <div class="col-3"><button class="btn calc-btn" data-val="9">9</button></div>
             <div class="col-3"><button class="btn calc-btn op-btn" data-val="-">-</button></div>
-            
             <div class="col-3"><button class="btn calc-btn" data-val="4">4</button></div>
             <div class="col-3"><button class="btn calc-btn" data-val="5">5</button></div>
             <div class="col-3"><button class="btn calc-btn" data-val="6">6</button></div>
             <div class="col-3"><button class="btn calc-btn op-btn" data-val="+">+</button></div>
-            
             <div class="col-3"><button class="btn calc-btn" data-val="1">1</button></div>
             <div class="col-3"><button class="btn calc-btn" data-val="2">2</button></div>
             <div class="col-3"><button class="btn calc-btn" data-val="3">3</button></div>
             <div class="col-3"><button class="btn calc-btn op-btn bg-success text-white" data-val="=">=</button></div>
-            
             <div class="col-3"><button class="btn calc-btn zero-group-btn" data-val="0">0</button></div>
             <div class="col-3"><button class="btn calc-btn zero-group-btn" data-val="00">00</button></div>
             <div class="col-3"><button class="btn calc-btn zero-group-btn" data-val="000">000</button></div>
             <div class="col-3"><button class="btn calc-btn million-btn" data-val="000000">6 Zeros</button></div>
         </div>
-        <div class="mt-2 text-center small text-secondary">🔢 Zero shortcuts: 00, 000, 000000 (1M FCFA)</div>
+        <div class="mt-2 text-center small text-secondary">🔢 Quick zero shortcuts: 00, 000, 000000 (1M FCFA)</div>
     </div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     $(document).ready(function() {
-     
+        // ========== DEVICE DETECTION ==========
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet|iPad|iPod/i.test(navigator.userAgent) || (window.innerWidth <= 768);
+        
+        // ========== LOGOUT & AUTH ==========
         function performLogout() {
-            if (confirm("⚠️ Are you sure you want to logout?\n\nAll unsaved changes are already saved automatically.")) {
+            if (confirm("⚠️ Are you sure you want to logout?")) {
                 localStorage.removeItem('isLoggedIn');
                 localStorage.removeItem('loggedUser');
                 sessionStorage.clear();
                 const toastMsg = $('<div class="logout-toast">🔐 Logged out successfully. Redirecting...</div>');
                 $('body').append(toastMsg);
                 toastMsg.css('opacity', '1');
-                setTimeout(() => {
-                    toastMsg.css('opacity', '0');
-                    setTimeout(() => toastMsg.remove(), 500);
-                }, 800);
+                setTimeout(() => { toastMsg.css('opacity', '0'); setTimeout(() => toastMsg.remove(), 500); }, 800);
                 setTimeout(() => { window.location.href = "index.html"; }, 200);
             }
         }
-        
-        $('#logoutBtn').off('click').on('click', function(e) {
-            e.preventDefault();
-            performLogout();
-        });
-        
-        window.addEventListener('pageshow', function(event) {
-            if (localStorage.getItem('isLoggedIn') !== 'true') {
-                window.location.href = "index.html";
-            }
-        });
-        
-        if (localStorage.getItem('isLoggedIn') !== 'true') {
-            window.location.href = "index.html";
-            return;
-        }
-        
+        $('#logoutBtn').off('click').on('click', function(e) { e.preventDefault(); performLogout(); });
+        if (localStorage.getItem('isLoggedIn') !== 'true') { window.location.href = "index.html"; return; }
         const loggedUser = localStorage.getItem('loggedUser') || 'User';
         $('.navbar-brand').after(`<span class="ms-2 text-info small d-none d-md-inline">👤 ${escapeHtml(loggedUser)}</span>`);
         
-     
+        // ========== APP STATE ==========
         let received = 0;
         let expenses = [];
         let currentArchiveKey = null;
@@ -339,7 +308,6 @@
             let totalSpent = 0;
             expenses.forEach(item => totalSpent += item.amount);
             const remaining = received - totalSpent;
-            
             $('#displayReceived').text(formatFCFA(received));
             $('#displaySpent').text(formatFCFA(totalSpent));
             $('#displayRemaining').text(formatFCFA(remaining));
@@ -372,28 +340,16 @@
             if (currentArchiveKey === null) {
                 localStorage.setItem('activeDay', JSON.stringify({ received, expenses }));
             } else {
-                if (history[currentArchiveKey]) {
-                    history[currentArchiveKey] = { received, expenses };
-                    localStorage.setItem('expenseHistory', JSON.stringify(history));
-                } else {
-                    history[currentArchiveKey] = { received, expenses };
-                    localStorage.setItem('expenseHistory', JSON.stringify(history));
-                }
+                history[currentArchiveKey] = { received, expenses };
+                localStorage.setItem('expenseHistory', JSON.stringify(history));
             }
         }
         
         function loadCurrentDay() {
             const saved = localStorage.getItem('activeDay');
             if (saved) {
-                try {
-                    const data = JSON.parse(saved);
-                    received = data.received || 0;
-                    expenses = data.expenses || [];
-                } catch(e) { received = 0; expenses = []; }
-            } else {
-                received = 0;
-                expenses = [];
-            }
+                try { const data = JSON.parse(saved); received = data.received || 0; expenses = data.expenses || []; } catch(e) { received = 0; expenses = []; }
+            } else { received = 0; expenses = []; }
             currentArchiveKey = null;
             $('#tableTitle').html('<i class="bi bi-calendar2-day"></i> Current Session (Editable)');
             $('#archiveModeBadge').hide();
@@ -421,218 +377,63 @@
             select.empty();
             select.append('<option value="">-- Select archived log --</option>');
             const dates = Object.keys(history).sort().reverse();
-            if (dates.length === 0) {
-                select.append('<option disabled>No archives yet</option>');
-            } else {
-                dates.forEach(date => {
-                    const isActiveArchive = (currentArchiveKey === date);
-                    select.append(`<option value="${date}" ${isActiveArchive ? 'selected' : ''}>📁 ${date}</option>`);
-                });
-            }
+            if (dates.length === 0) select.append('<option disabled>No archives yet</option>');
+            else dates.forEach(date => { select.append(`<option value="${date}">📁 ${date}</option>`); });
         }
         
         function archiveCurrentDay() {
-            if (currentArchiveKey !== null) {
-                alert("⚠️ You are currently editing an archive. Please click 'Back to Today' before archiving the current session.");
-                return false;
-            }
+            if (currentArchiveKey !== null) { alert("⚠️ You are editing an archive. Click 'Back to Today' first."); return false; }
             const now = new Date();
             const dateKey = now.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
             history[dateKey] = { received, expenses };
             localStorage.setItem('expenseHistory', JSON.stringify(history));
-            received = 0;
-            expenses = [];
+            received = 0; expenses = [];
             localStorage.setItem('activeDay', JSON.stringify({ received: 0, expenses: [] }));
             loadCurrentDay();
             refreshHistoryDropdown();
-            alert(`✅ Archived as "${dateKey}". You can edit it anytime from dropdown.`);
+            alert(`✅ Archived as "${dateKey}". You can edit it anytime.`);
             return true;
         }
         
-       
+        
         async function generatePDF() {
-            const spinner = $('#pdfSpinner');
-            spinner.show();
-            
+            const spinner = $('#pdfSpinner'); spinner.show();
             try {
                 const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
                 const remaining = received - totalSpent;
                 const currentDate = new Date().toLocaleString('fr-FR');
                 const titleDate = currentArchiveKey ? `Archive: ${currentArchiveKey}` : `Report: ${currentDate}`;
-                
-
                 $('#pdfDate').text(titleDate);
                 $('#pdfReceived').text(received.toLocaleString('fr-FR') + ' FCFA');
                 $('#pdfSpent').text(totalSpent.toLocaleString('fr-FR') + ' FCFA');
                 $('#pdfRemaining').text(remaining.toLocaleString('fr-FR') + ' FCFA');
                 $('#pdfFooterTimestamp').text(`Generated on ${new Date().toLocaleString('fr-FR')}`);
-                
-                const tbody = $('#pdfTransactionBody');
-                tbody.empty();
-                if (expenses.length === 0) {
-                    tbody.html('<tr><td colspan="3" style="padding: 20px; text-align: center;">No transactions recorded</td></tr>');
-                } else {
-                    expenses.forEach((item, idx) => {
-                        tbody.append(`
-                            <tr style="border-bottom: 1px solid #dee2e6;">
-                                <td style="padding: 8px;">${idx + 1}</td>
-                                <td style="padding: 8px;">${escapeHtml(item.reason)}</td>
-                                <td style="padding: 8px; text-align: right;">${item.amount.toLocaleString('fr-FR')} FCFA</td>
-                            </tr>
-                        `);
-                    });
-                }
-                
-               
+                const tbody = $('#pdfTransactionBody'); tbody.empty();
+                if (expenses.length === 0) tbody.html('<tr><td colspan="3" style="padding:20px;text-align:center;">No transactions</td></tr>');
+                else expenses.forEach((item, idx) => { tbody.append(`<tr style="border-bottom:1px solid #dee2e6;"><td style="padding:8px;">${idx+1}</td><td style="padding:8px;">${escapeHtml(item.reason)}</td><td style="padding:8px;text-align:right;">${item.amount.toLocaleString('fr-FR')} FCFA</td></tr>`); });
                 const element = document.getElementById('pdfExportContent');
                 const originalDisplay = element.style.display;
                 element.style.display = 'block';
-                
-               
-                const opt = {
-                    margin: [0.5, 0.5, 0.5, 0.5],
-                    filename: currentArchiveKey ? `financial_archive_${currentArchiveKey.replace(/[/:]/g, '-')}.pdf` : `financial_report_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.pdf`,
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { 
-                        scale: 2,
-                        useCORS: true,
-                        logging: false,
-                        letterRendering: true
-                    },
-                    jsPDF: { 
-                        unit: 'in', 
-                        format: 'a4', 
-                        orientation: 'portrait'
-                    }
-                };
-                
-            
+                const opt = { margin: [0.5,0.5,0.5,0.5], filename: currentArchiveKey ? `financial_archive_${currentArchiveKey.replace(/[/:]/g, '-')}.pdf` : `financial_report_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
                 await html2pdf().set(opt).from(element).save();
-                
                 element.style.display = originalDisplay;
                 spinner.hide();
-                
-              
-                if (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-                    alert("✅ PDF generated successfully!\n\nCheck your Downloads folder. The PDF can be opened with any PDF reader on your phone.");
-                }
-            } catch (error) {
-                console.error('PDF Error:', error);
-                spinner.hide();
-                alert("❌ Error generating PDF. Please try again or use the table print function.");
-            }
+                alert("✅ PDF generated successfully!");
+            } catch (error) { console.error(error); spinner.hide(); alert("Error generating PDF."); }
         }
-        
-        // Alternative download method using window.print for mobile fallback
-        function printAsPDF() {
-            const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
-            const remaining = received - totalSpent;
-            const printContent = `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Financial Report</title>
-                    <style>
-                        body { font-family: Arial, sans-serif; padding: 30px; }
-                        h1 { color: #0d6efd; text-align: center; }
-                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                        th { background: #343a40; color: white; }
-                        .text-right { text-align: right; }
-                        .summary { margin: 20px 0; }
-                        .summary table { width: auto; }
-                        .footer { margin-top: 40px; text-align: center; font-size: 12px; color: gray; }
-                    </style>
-                </head>
-                <body>
-                    <h1>💰 FINANCIAL REPORT</h1>
-                    <p style="text-align: center;">${currentArchiveKey ? `Archive: ${currentArchiveKey}` : `Generated on ${new Date().toLocaleString('fr-FR')}`}</p>
-                    <div class="summary">
-                        <table>
-                            <tr><th>Metric</th><th>Amount (FCFA)</th></tr>
-                            <tr><td>Total Received</td><td class="text-right">${received.toLocaleString('fr-FR')}</td></tr>
-                            <tr><td>Total Spent</td><td class="text-right">${totalSpent.toLocaleString('fr-FR')}</td></tr>
-                            <tr style="background: #f0f0f0;"><td><strong>Remaining Balance</strong></td><td class="text-right"><strong>${remaining.toLocaleString('fr-FR')}</strong></td></tr>
-                        </table>
-                    </div>
-                    <h3>Transaction Details</h3>
-                    <table>
-                        <thead><tr><th>#</th><th>Reason</th><th>Amount (FCFA)</th></tr></thead>
-                        <tbody>
-                            ${expenses.map((e, i) => `<tr><td>${i+1}</td><td>${escapeHtml(e.reason)}</td><td class="text-right">${e.amount.toLocaleString('fr-FR')}</td></tr>`).join('')}
-                            ${expenses.length === 0 ? '<tr><td colspan="3" style="text-align: center;">No transactions</td></tr>' : ''}
-                        </tbody>
-                    </table>
-                    <div class="footer">
-                        <p>Generated by Financial System • All amounts in FCFA</p>
-                    </div>
-                    <script>window.print();<\/script>
-                </body>
-                </html>
-            `;
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(printContent);
-            printWindow.document.close();
-        }
+        $('#downloadBtn').click(function(e) { e.preventDefault(); generatePDF(); });
         
         
-        $('#downloadBtn').click(function(e) {
-            e.preventDefault();
-           
-            generatePDF();
-        });
-        
-  
-        let pressTimer;
-        $('#downloadBtn').on('mousedown touchstart', function() {
-            pressTimer = setTimeout(function() {
-                if (confirm("Use print option instead? (Better for some mobile devices)")) {
-                    printAsPDF();
-                }
-            }, 800);
-        }).on('mouseup touchend', function() {
-            clearTimeout(pressTimer);
-        });
-        
-     
         $('#closeDayBtn').click(function() { archiveCurrentDay(); });
-        
-        $('#loadHistoryBtn').click(function() {
-            const selected = $('#historySelect').val();
-            if (!selected) { alert("Please select an archive from the list."); return; }
-            if (loadArchive(selected)) {
-                refreshHistoryDropdown();
-                clearEditForm();
-            } else {
-                alert("Failed to load archive.");
-            }
-        });
-        
-        $('#backToCurrentBtn').click(function() {
-            loadCurrentDay();
-            clearEditForm();
-            refreshHistoryDropdown();
-            $('#historySelect').val('');
-        });
-        
-        function clearEditForm() {
-            $('#editIndex').val("-1");
-            $('#formHeader').html('<i class="bi bi-pencil-square"></i> RECORD EXPENSE');
-            $('#submitBtn').html('<i class="bi bi-save"></i> Save Entry').removeClass('btn-primary').addClass('btn-danger');
-            $('#expenseForm')[0].reset();
-            $('#amountSpent').val('');
-        }
+        $('#loadHistoryBtn').click(function() { const selected = $('#historySelect').val(); if (!selected) { alert("Select an archive."); return; } if(loadArchive(selected)) { refreshHistoryDropdown(); clearEditForm(); } else alert("Failed to load."); });
+        $('#backToCurrentBtn').click(function() { loadCurrentDay(); clearEditForm(); refreshHistoryDropdown(); $('#historySelect').val(''); });
+        function clearEditForm() { $('#editIndex').val("-1"); $('#formHeader').html('<i class="bi bi-pencil-square"></i> RECORD EXPENSE'); $('#submitBtn').html('<i class="bi bi-save"></i> Save Entry').removeClass('btn-primary').addClass('btn-danger'); $('#expenseForm')[0].reset(); $('#amountSpent').val(''); }
         
         $('#setFundsBtn').click(function() {
             let fundsVal = $('#inputReceived').val();
             if (!fundsVal) fundsVal = "0";
             let numFunds = 0;
-            try {
-                let cleaned = fundsVal.toString().replace(/[^0-9+\-*/().]/g, '');
-                if(cleaned) numFunds = Math.floor(Function('"use strict"; return (' + cleaned + ')')());
-                if(isNaN(numFunds)) numFunds = 0;
-            } catch(e) { numFunds = 0; }
+            try { let cleaned = fundsVal.toString().replace(/[^0-9+\-*/().]/g, ''); if(cleaned) numFunds = Math.floor(Function('"use strict"; return (' + cleaned + ')')()); if(isNaN(numFunds)) numFunds = 0; } catch(e) { numFunds = 0; }
             received = Math.max(0, numFunds);
             $('#inputReceived').val(received);
             updateDisplay();
@@ -644,105 +445,114 @@
             let amountNum = 0;
             if (amountRaw) {
                 let cleaned = amountRaw.toString().replace(/[^0-9+\-*/().]/g, '');
-                if (cleaned) {
-                    try {
-                        let evalResult = Function('"use strict"; return (' + cleaned + ')')();
-                        amountNum = Math.floor(Math.abs(evalResult)) || 0;
-                    } catch(e) { amountNum = 0; }
-                }
+                if (cleaned) { try { let evalResult = Function('"use strict"; return (' + cleaned + ')')(); amountNum = Math.floor(Math.abs(evalResult)) || 0; } catch(e) { amountNum = 0; } }
             }
-            if (amountNum <= 0) {
-                alert("Please enter a valid positive amount using calculator pad.");
-                return;
-            }
+            if (amountNum <= 0) { alert("Please enter a valid positive amount."); return; }
             const reasonText = $('#reason').val().trim();
-            if (reasonText === "") {
-                alert("Please describe the expense reason.");
-                return;
-            }
+            if (reasonText === "") { alert("Please describe the expense reason."); return; }
             const editIdx = parseInt($('#editIndex').val());
-            if (editIdx === -1) {
-                expenses.push({ reason: reasonText, amount: amountNum });
-            } else {
-                expenses[editIdx] = { reason: reasonText, amount: amountNum };
-                clearEditForm();
-            }
-            $('#expenseForm')[0].reset();
-            $('#amountSpent').val('');
-            $('#editIndex').val("-1");
-            $('#formHeader').html('<i class="bi bi-pencil-square"></i> RECORD EXPENSE');
-            $('#submitBtn').html('<i class="bi bi-save"></i> Save Entry').removeClass('btn-primary').addClass('btn-danger');
+            if (editIdx === -1) expenses.push({ reason: reasonText, amount: amountNum });
+            else expenses[editIdx] = { reason: reasonText, amount: amountNum };
+            $('#expenseForm')[0].reset(); $('#amountSpent').val(''); clearEditForm();
             updateDisplay();
         });
         
-        $(document).on('click', '.edit-btn', function() {
-            const idx = $(this).data('index');
-            const entry = expenses[idx];
-            if (entry) {
-                $('#reason').val(entry.reason);
-                $('#amountSpent').val(entry.amount);
-                $('#editIndex').val(idx);
-                $('#formHeader').html('<i class="bi bi-pencil-fill text-warning"></i> EDITING ENTRY');
-                $('#submitBtn').html('<i class="bi bi-pencil-square"></i> Update Entry').removeClass('btn-danger').addClass('btn-primary');
-                $('html, body').animate({ scrollTop: $('#formCard').offset().top - 20 }, 300);
+        $(document).on('click', '.edit-btn', function() { const idx = $(this).data('index'); const entry = expenses[idx]; if(entry) { $('#reason').val(entry.reason); $('#amountSpent').val(entry.amount); $('#editIndex').val(idx); $('#formHeader').html('<i class="bi bi-pencil-fill text-warning"></i> EDITING ENTRY'); $('#submitBtn').html('<i class="bi bi-pencil-square"></i> Update Entry').removeClass('btn-danger').addClass('btn-primary'); $('html, body').animate({ scrollTop: $('#formCard').offset().top - 20 }, 300); } });
+        $(document).on('click', '.delete-btn', function() { if(confirm("Delete expense?")) { expenses.splice($(this).data('index'), 1); updateDisplay(); clearEditForm(); } });
+        
+        
+        function applyInputBehavior() {
+            const fundInput = $('#inputReceived');
+            const amountInput = $('#amountSpent');
+            
+            if (isMobile) {
+                // Mobile: attach custom calculator overlay, readonly, styled as mobile
+                fundInput.addClass('num-input-mobile').removeClass('num-input-desktop').attr('readonly', true).css('caret-color', 'transparent');
+                amountInput.addClass('num-input-mobile').removeClass('num-input-desktop').attr('readonly', true).css('caret-color', 'transparent');
+                $('#fundsHint').text('📱 Tap to open calculator pad');
+                $('#amountHint').text('📱 Tap to open calculator pad');
+            } else {
+                // Desktop: native numeric input (allow any keyboard, but we can use number or text with pattern)
+                fundInput.removeClass('num-input-mobile').addClass('num-input-desktop').attr('readonly', false).css('caret-color', 'auto').attr('type', 'number').attr('step', '1').attr('inputmode', 'numeric');
+                amountInput.removeClass('num-input-mobile').addClass('num-input-desktop').attr('readonly', false).css('caret-color', 'auto').attr('type', 'number').attr('step', '1').attr('inputmode', 'numeric');
+                $('#fundsHint').text('💻 Type directly or use up/down arrows');
+                $('#amountHint').text('💻 Type numbers directly');
+                // Ensure no overlay triggers
+                fundInput.off('focus').on('focus', function() { /* native works */ });
+                amountInput.off('focus');
             }
-        });
+        }
         
-        $(document).on('click', '.delete-btn', function() {
-            const idx = $(this).data('index');
-            if(confirm("Delete this expense permanently?")) {
-                expenses.splice(idx, 1);
-                updateDisplay();
-                clearEditForm();
-            }
-        });
         
-        $(document).on('focus', '.num-input', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            activeInputField = $(this);
-            let currentVal = activeInputField.val();
-            if (currentVal === undefined) currentVal = "0";
-            calcExpression = currentVal.toString();
-            if (calcExpression === "") calcExpression = "0";
-            $('#calcDisplay').text(calcExpression);
-            $('#numpadOverlay').fadeIn(200);
-            this.blur();
-            return false;
-        });
+        if (isMobile) {
+            // Overlay management
+            $(document).on('focus', '.num-input-mobile', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                activeInputField = $(this);
+                let currentVal = activeInputField.val();
+                if (currentVal === undefined) currentVal = "0";
+                calcExpression = currentVal.toString();
+                if (calcExpression === "") calcExpression = "0";
+                $('#calcDisplay').text(calcExpression);
+                $('#numpadOverlay').fadeIn(200);
+                this.blur();
+                return false;
+            });
+            
+            $('#closeNumpad').click(function() {
+                $('#numpadOverlay').fadeOut(150);
+                if (activeInputField) {
+                    let finalValue = $('#calcDisplay').text();
+                    if (finalValue === "Error" || isNaN(parseFloat(finalValue))) finalValue = "0";
+                    let numeric = parseInt(finalValue, 10);
+                    if (isNaN(numeric)) numeric = 0;
+                    activeInputField.val(numeric);
+                    activeInputField = null;
+                }
+            });
+            
+            $('.calc-btn').on('click', function(e) {
+                e.preventDefault();
+                if (!activeInputField) { $('#numpadOverlay').fadeOut(150); return; }
+                const val = $(this).data('val');
+                if (val === "clear") calcExpression = "";
+                else if (val === "back") calcExpression = calcExpression.slice(0, -1);
+                else if (val === "=") calcExpression = safeEval(calcExpression);
+                else calcExpression += val;
+                if (calcExpression === "") calcExpression = "0";
+                $('#calcDisplay').text(calcExpression);
+                if (activeInputField) activeInputField.val(calcExpression);
+            });
+        } else {
+            // Desktop: ensure overlay is never shown and no interference
+            $('#numpadOverlay').remove(); // completely remove overlay from DOM for desktop
+            // Also detach any potential leftover focus handlers
+            $(document).off('focus', '.num-input-mobile');
+        }
         
-        $('#closeNumpad').click(function() {
-            $('#numpadOverlay').fadeOut(150);
-            if (activeInputField) {
-                let finalValue = $('#calcDisplay').text();
-                if (finalValue === "Error" || isNaN(parseFloat(finalValue))) finalValue = "0";
-                let numeric = parseInt(finalValue, 10);
-                if (isNaN(numeric)) numeric = 0;
-                activeInputField.val(numeric);
-                activeInputField = null;
-            }
-        });
+       
+        applyInputBehavior();
         
-        $('.calc-btn').on('click', function(e) {
-            e.preventDefault();
-            if (!activeInputField) { $('#numpadOverlay').fadeOut(150); return; }
-            const val = $(this).data('val');
-            if (val === "clear") calcExpression = "";
-            else if (val === "back") calcExpression = calcExpression.slice(0, -1);
-            else if (val === "=") calcExpression = safeEval(calcExpression);
-            else calcExpression += val;
-            if (calcExpression === "") calcExpression = "0";
-            $('#calcDisplay').text(calcExpression);
-            if (activeInputField) activeInputField.val(calcExpression);
-        });
-        
-        $('.num-input').attr('readonly', true).css('caret-color', 'transparent');
-        $('#reason').attr('readonly', false).css('caret-color', 'auto');
         
         loadCurrentDay();
         refreshHistoryDropdown();
         $('#backToCurrentBtn').show();
         $('#archiveModeBadge').hide();
+        
+        
+        if (!isMobile) {
+            $(document).on('blur', '.num-input-desktop', function() {
+                let val = $(this).val();
+                if (val && !isNaN(parseFloat(val))) {
+                    let num = Math.floor(parseFloat(val));
+                    if (num < 0) num = 0;
+                    $(this).val(num);
+                } else if (val === "" || val === undefined) {
+                    $(this).val(0);
+                }
+            });
+        }
     });
 </script>
 </body>
